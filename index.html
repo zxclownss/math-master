@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathMaster Pro — Образовательная платформа</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --bg: #0f172a;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: white;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* Анимированный фон */
+        .bg {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 20% 30%, #1e1b4b 0%, #0f172a 100%);
+            z-index: -1;
+        }
+
+        .orb {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: var(--primary);
+            filter: blur(100px);
+            opacity: 0.15;
+            border-radius: 50%;
+            animation: move 20s infinite alternate;
+        }
+
+        @keyframes move {
+            from { transform: translate(-10%, -10%); }
+            to { transform: translate(20%, 20%); }
+        }
+
+        /* Верхняя панель */
+        .stats-bar {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            justify-content: space-between;
+            padding: 20px;
+            box-sizing: border-box;
+            font-weight: 600;
+            opacity: 0;
+            transition: 0.5s;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: var(--glass);
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+
+        #progressBar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 15px var(--primary);
+        }
+
+        /* Основной контейнер */
+        .container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 20px;
+        }
+
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { font-weight: 800; letter-spacing: -1px; margin-bottom: 30px; }
+        h2 { margin: 0 0 15px 0; font-size: 1.2rem; color: #94a3b8; }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 16px 24px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn:hover { background: #4f46e5; transform: translateY(-2px); }
+        .btn:active { transform: scale(0.98); }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--glass-border);
+        }
+
+        .btn-outline:hover { background: var(--glass); }
+
+        /* Игровая сетка */
+        #answers {
+            display: grid;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .option {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--glass-border);
+            padding: 18px;
+            border-radius: 14px;
+            color: white;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .option:hover { background: rgba(255,255,255,0.08); border-color: var(--primary); }
+
+        .correct { background: var(--success) !important; border-color: var(--success) !important; }
+        .wrong { background: var(--danger) !important; border-color: var(--danger) !important; }
+
+        #timer {
+            font-variant-numeric: tabular-nums;
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            padding: 4px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .hearts { color: var(--danger); font-size: 1.2rem; }
+
+        /* Модалка уровней */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .level-card {
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 20px;
+            width: 320px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="bg"><div class="orb"></div></div>
+    
+    <div class="progress-container">
+        <div id="progressBar"></div>
+    </div>
+
+    <div id="stats" class="stats-bar">
+        <div class="hearts" id="hearts">❤️❤️❤️</div>
+        <div id="timer">⏱ 10</div>
+    </div>
+
+    <div class="container">
+        <div id="mainMenu" class="card">
+            <h1>MathMaster<span style="color:var(--primary)">.</span></h1>
+            <button class="btn" onclick="showLevels(1)">🧩 Логика и ряды</button>
+            <button class="btn" onclick="showLevels(2)">⚡ Быстрый счёт</button>
+            <button class="btn" onclick="showLevels(3)">📐 Алгебраист</button>
+        </div>
+
+        <div id="gameArea" class="card hidden">
+            <h2 id="questTitle">Задание 1/10</h2>
+            <div id="question" style="font-size: 1.5rem; font-weight: 600; margin: 20px 0;"></div>
+            <div id="answers"></div>
+            <button class="btn btn-outline" style="margin-top: 30px;" onclick="quitGame()">Выход</button>
+        </div>
+
+        <div id="resultArea" class="card hidden">
+            <h1 id="resIcon">🎉</h1>
+            <h2 id="resText">Великолепный результат!</h2>
+            <div id="resScore" style="font-size: 3rem; font-weight: 800; margin-bottom: 20px;">8/10</div>
+            <button class="btn" onclick="location.reload()">Играть снова</button>
+        </div>
+    </div>
+
+    <div id="levelOverlay" class="overlay">
+        <div class="level-card">
+            <h2 style="color:white">Выберите сложность</h2>
+            <button class="btn btn-outline" onclick="initGame(1)">Новичок</button>
+            <button class="btn btn-outline" onclick="initGame(2)">Профи</button>
+            <button class="btn btn-outline" onclick="initGame(3)">Гений</button>
+            <button class="btn" style="background:#64748b; margin-top:10px;" onclick="hideLevels()">Назад</button>
+        </div>
+    </div>
+
+    <script>
+        let state = {
+            mode: 0, level: 1, step: 0, score: 0, 
+            lives: 3, correct: 0, total: 10,
+            timer: null, canClick: true
+        };
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // База цитат великих умов по категориям
+        const quotesDB = {
+            1: [ // Логика и числа
+                "«Числа управляют миром.» — Пифагор",
+                "«Математика — царица наук.» — Карл Фридрих Гаусс",
+                "«Природа говорит языком математики.» — Галилео Галилей"
+            ],
+            2: [ // Быстрый счет
+                "«Счет и вычисления — основа порядка.» — Лука Пачоли",
+                "«Гений — это 1% таланта и 99% труда.» — Томас Эдисон",
+                "«Быстрота ума познается в цифрах.» — Блез Паскаль"
+            ],
+            3: [ // Алгебра
+                "«Алгебра — это интеллектуальный инструмент.» — Рене Декарт",
+                "«В математике нет авторитетов, кроме доказательств.» — Курт Гёдель",
+                "«Уравнение имеет смысл, если оно выражает мысль Бога.» — Сриниваса Рамануджан"
+            ]
+        };
+
+        // Звуковой движок
+        function playTone(freq, type, duration) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function showLevels(m) { 
+            state.mode = m; 
+            document.getElementById('levelOverlay').style.display = 'flex'; 
+        }
+        
+        function hideLevels() { 
+            document.getElementById('levelOverlay').style.display = 'none'; 
+        }
+
+        function initGame(l) {
+            state.level = l;
+            state.step = 0;
+            state.score = 0;
+            state.lives = 3;
+            hideLevels();
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('gameArea').classList.remove('hidden');
+            document.getElementById('stats').style.opacity = '1';
+            updateHearts();
+            nextQuestion();
+        }
+
+        function updateHearts() {
+            document.getElementById('hearts').innerText = '❤️'.repeat(state.lives);
+        }
+
+        function nextQuestion() {
+            if(state.step >= state.total || state.lives <= 0) {
+                return finishGame();
+            }
+            state.step++;
+            state.canClick = true;
+            document.getElementById('progressBar').style.width = (state.step / state.total * 100) + '%';
+            document.getElementById('questTitle').innerText = `Задание ${state.step}/${state.total}`;
+            generateQuestion();
+        }
+
+        function generateQuestion() {
+            let q = "", ans = [];
+            
+            // Выбираем цитату и стилизуем её без изменения внешних CSS
+            const quoteText = quotesDB[state.mode][Math.floor(Math.random() * quotesDB[state.mode].length)];
+            const quoteHtml = `<div style="font-size: 0.95rem; font-weight: 400; font-style: italic; color: #94a3b8; margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px;">${quoteText}</div>`;
+
+            if(state.mode === 1) { // Логические ряды (вместо рандомного угадывания)
+                if(state.level === 1) { // Арифметическая прогрессия
+                    let step = Math.floor(Math.random() * 6) + 2;
+                    let start = Math.floor(Math.random() * 15) + 1;
+                    state.correct = start + step * 3;
+                    q = `Продолжи ряд: ${start}, ${start + step}, ${start + step * 2}, ?`;
+                } else if(state.level === 2) { // Геометрическая прогрессия
+                    let start = Math.floor(Math.random() * 4) + 2;
+                    let mult = Math.floor(Math.random() * 3) + 2;
+                    state.correct = start * Math.pow(mult, 3);
+                    q = `Продолжи ряд: ${start}, ${start * mult}, ${start * Math.pow(mult, 2)}, ?`;
+                } else { // Квадраты или числа Фибоначчи
+                    if(Math.random() > 0.5) {
+                        let n = Math.floor(Math.random() * 6) + 5;
+                        state.correct = n * n;
+                        q = `Продолжи ряд: ${(n-3)*(n-3)}, ${(n-2)*(n-2)}, ${(n-1)*(n-1)}, ?`;
+                    } else {
+                        let a = Math.floor(Math.random() * 5) + 1;
+                        let b = a + Math.floor(Math.random() * 5) + 1;
+                        state.correct = (a + b) + (b + (a + b)); // След. число в ряду
+                        q = `Продолжи ряд: ${a}, ${b}, ${a+b}, ${b+(a+b)}, ?`;
+                    }
+                }
+            } 
+            else if(state.mode === 2) { // Быстрый счет усложненный
+                if(state.level === 1) { // Три числа, сложение/вычитание
+                    let a = Math.floor(Math.random() * 40) + 15;
+                    let b = Math.floor(Math.random() * 30) + 10;
+                    let c = Math.floor(Math.random() * 25) + 5;
+                    state.correct = a + b - c;
+                    q = `${a} + ${b} - ${c} = ?`;
+                } else if(state.level === 2) { // Умножение и сложение
+                    let a = Math.floor(Math.random() * 8) + 4;
+                    let b = Math.floor(Math.random() * 11) + 12;
+                    let c = Math.floor(Math.random() * 30) + 10;
+                    if(Math.random() > 0.5) {
+                        state.correct = a * b + c;
+                        q = `${a} × ${b} + ${c} = ?`;
+                    } else {
+                        state.correct = a * b - c;
+                        q = `${a} × ${b} - ${c} = ?`;
+                    }
+                } else { // Квадраты и сложное умножение
+                    let a = Math.floor(Math.random() * 11) + 12; // 12-22
+                    let b = Math.floor(Math.random() * 9) + 6;   // 6-14
+                    state.correct = a * b;
+                    q = `${a} × ${b} = ?`;
+                }
+            }
+            else { // Алгебра
+                if(state.level === 1) { // Линейное уравнение ax - b = c
+                    let a = Math.floor(Math.random() * 5) + 2;
+                    let x = Math.floor(Math.random() * 12) + 3;
+                    let b = Math.floor(Math.random() * 20) + 5;
+                    let c = a * x - b;
+                    state.correct = x;
+                    q = `Найди x: ${a}x - ${b} = ${c}`;
+                } else if(state.level === 2) { // Квадратное неполное
+                    let x = Math.floor(Math.random() * 11) + 5;
+                    let a = Math.floor(Math.random() * 30) + 10;
+                    let b = x * x - a;
+                    state.correct = x;
+                    q = `x² - ${a} = ${b}. Найди x (x > 0)`;
+                } else { // Квадратное полное (Теорема Виета)
+                    let x1 = Math.floor(Math.random() * 9) + 2;
+                    let x2 = Math.floor(Math.random() * 9) + 2;
+                    let p = -(x1 + x2);
+                    let q_val = x1 * x2;
+                    state.correct = Math.max(x1, x2);
+                    let p_str = p === -1 ? "-" : (p < 0 ? `- ${Math.abs(p)}` : `+ ${p}`);
+                    q = `x² ${p_str}x + ${q_val} = 0. Больший корень?`;
+                }
+            }
+
+            ans = [state.correct];
+            let attempts = 0;
+            
+            // Генерация правдоподобных неверных ответов
+            while(ans.length < 4 && attempts < 50) {
+                let offset = Math.floor(Math.random() * 15) - 7;
+                if(offset === 0) offset = 3;
+                
+                let f;
+                // В сложном умножении ответы выглядят похожими (оканчиваются так же или на десяток больше)
+                if(state.mode === 2 && state.level > 1) {
+                    f = state.correct + (Math.floor(Math.random() * 5) - 2) * 10 + (Math.floor(Math.random() * 3) - 1);
+                } else {
+                    f = state.correct + offset;
+                }
+                
+                if(!ans.includes(f) && f > -100) ans.push(f);
+                attempts++;
+            }
+            
+            // Добиваем, если рандом подвел
+            while(ans.length < 4) {
+                let fallback = state.correct + ans.length * 2;
+                if(!ans.includes(fallback)) ans.push(fallback);
+            }
+
+            document.getElementById('question').innerHTML = q + quoteHtml;
+            renderOptions(ans);
+            startTimer();
+        }
+
+        function renderOptions(arr) {
+            const box = document.getElementById('answers');
+            box.innerHTML = '';
+            arr.sort(() => Math.random() - 0.5).forEach(v => {
+                let btn = document.createElement('div');
+                btn.className = 'option';
+                btn.innerText = v;
+                btn.onclick = () => checkAnswer(v, btn);
+                box.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(val, el) {
+            if(!state.canClick) return;
+            state.canClick = false;
+            clearInterval(state.timer);
+
+            if(val === state.correct) {
+                state.score++;
+                el.classList.add('correct');
+                playTone(600, 'sine', 0.2);
+            } else {
+                state.lives--;
+                el.classList.add('wrong');
+                updateHearts();
+                playTone(200, 'sawtooth', 0.3);
+                
+                // Подсветка верного
+                Array.from(document.querySelectorAll('.option')).forEach(b => {
+                    if(parseInt(b.innerText) === state.correct) b.classList.add('correct');
+                });
+            }
+
+            setTimeout(nextQuestion, 1200);
+        }
+
+        function startTimer() {
+            let t = 13 - (state.level * 2); // Даем чуть больше времени из-за усложнения
+            if(t < 5) t = 5;
+            const timerEl = document.getElementById('timer');
+            timerEl.innerText = `⏱ ${t}`;
+            
+            clearInterval(state.timer);
+            state.timer = setInterval(() => {
+                t--;
+                timerEl.innerText = `⏱ ${t}`;
+                if(t <= 0) {
+                    clearInterval(state.timer);
+                    state.lives--;
+                    updateHearts();
+                    nextQuestion();
+                }
+            }, 1000);
+        }
+
+        function finishGame() {
+            document.getElementById('gameArea').classList.add('hidden');
+            document.getElementById('stats').style.opacity = '0';
+            document.getElementById('resultArea').classList.remove('hidden');
+            
+            const isWin = state.lives > 0 && state.score > 5;
+            document.getElementById('resIcon').innerText = isWin ? '🏆' : '💀';
+            document.getElementById('resText').innerText = isWin ? 'Отличная работа!' : 'Нужно больше практики...';
+            document.getElementById('resScore').innerText = `${state.score} / ${state.total}`;
+        }
+
+        function quitGame() {
+            if(confirm("Выйти в меню? Прогресс будет потерян.")) location.reload();
+        }
+    </script>
+</body>
+</html>
